@@ -86,7 +86,7 @@ def parse_date(s):
     return None
 
 
-LEATHER = ("шкір", "кожа", "кожан", "кожзам", "leather")
+LEATHER = ("шкір", "кожа", "кожан", "leather")
 
 
 def is_leather(info):
