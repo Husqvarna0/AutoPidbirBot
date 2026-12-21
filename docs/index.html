@@ -89,6 +89,7 @@ details summary{cursor:pointer;color:var(--mut);margin:8px 0}
       <label>Кількість власників до<select id="owner"></select></label>
       <label>Потужність від, к.с.<select id="powerFrom"></select></label>
     </div>
+    <label style="flex-direction:row;display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink)"><input id="leather" type="checkbox" style="width:22px;min-height:22px"> Лише шкіряний салон</label>
     <details><summary>Додаткові параметри AUTO.RIA (наприклад салон)</summary>
       <label>Один на рядок, формат key=value<textarea id="extra" rows="3" style="font:14px 'JetBrains Mono',monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;width:100%"></textarea><small>Ці параметри передаються в пошук API як є.</small></label>
     </details>
@@ -163,11 +164,12 @@ function readForm(){
   for(const line of $('extra').value.split('\n')){const i=line.indexOf('=');if(i>0)params[line.slice(0,i).trim()]=line.slice(i+1).trim()}
   if(params.price_ot||params.price_do)params.currency=1;
   ['marka_id','model_id','s_yers','po_yers'].forEach(k=>{if(params[k]!=null){params[k+'[0]']=params[k];delete params[k]}});
-  return{name:$('name').value.trim()||labels.slice(0,3).join(' ')||'Фільтр',summary:labels.join(', '),params};
+  const leather=$('leather').checked;if(leather)labels.push('шкіряний салон');
+  return{leather,name:$('name').value.trim()||labels.slice(0,3).join(' ')||'Фільтр',summary:labels.join(', '),params};
 }
 function fillForm(f){
   const p={...f.params};for(const k of Object.keys(p))if(k.endsWith('[0]')){p[k.slice(0,-3)]=p[k];delete p[k]}
-  $('name').value=f.name;for(const k of NUM)$(k).value=p[k]??'';
+  $('name').value=f.name;$('leather').checked=!!f.leather;for(const k of NUM)$(k).value=p[k]??'';
   for(const k of MULTI){$(k).querySelectorAll('input').forEach(i=>i.checked=(p[k]||[]).includes(i.value));msSum(k)}
   for(const k of ['custom','damage','seller_type'])$(k).value=p[k]??'';
   $('marka_id').value=p.marka_id||'';$('marka_id').onchange().then(()=>{$('model_id').value=p.model_id||''});
@@ -182,7 +184,7 @@ $('flist').onclick=e=>{
   if(d.d!=null){filters.splice(+d.d,1);render()}
   if(d.e!=null){editing=+d.e;fillForm(filters[editing]);$('edTitle').textContent='Редагування: '+filters[editing].name;$('addF').textContent='Оновити фільтр';$('editor').scrollIntoView({behavior:'smooth'})}
 };
-const reset=()=>{editing=-1;document.querySelectorAll('#editor input,#editor textarea').forEach(i=>i.value='');document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=0});document.querySelectorAll('.ms input').forEach(i=>i.checked=false);MULTI.forEach(msSum);$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
+const reset=()=>{editing=-1;document.querySelectorAll('#editor input,#editor textarea').forEach(i=>i.value='');$('leather').checked=false;document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=0});document.querySelectorAll('.ms input').forEach(i=>i.checked=false);MULTI.forEach(msSum);$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
 $('clearF').onclick=reset;
 $('addF').onclick=()=>{const f=readForm();if(editing>=0)filters[editing]=f;else filters.push(f);render();reset();log('Не забудьте зберегти в репозиторій.')};
 $('botName').oninput=()=>{const n=$('botName').value.replace(/^@/,'').trim();$('botlink').href='https://t.me/'+n;try{localStorage.setItem('botName',n)}catch{}};

@@ -86,6 +86,14 @@ def parse_date(s):
     return None
 
 
+LEATHER = ("шкір", "кожа", "кожан", "кожзам", "leather")
+
+
+def is_leather(info):
+    text = json.dumps(info, ensure_ascii=False).lower()
+    return any(w in text for w in LEATHER)
+
+
 def esc(s):
     return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -140,6 +148,8 @@ def main():
             info = ria("/auto/info", {"auto_id": i})
             seen.add(i)
             d = parse_date(info.get("addDate"))
+            if f.get("leather") and not is_leather(info):
+                continue
             if d is None or d >= since:
                 fresh.append(info)
         if fresh:
