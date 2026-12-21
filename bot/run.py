@@ -54,7 +54,9 @@ def load(path, default):
 
 def find_chat(state):
     """Chat id of the allowed user, learned from their /start (updates live 24h)."""
-    for u in tg("getUpdates", timeout=0):
+    updates = tg("getUpdates", timeout=0)
+    print("updates:", len(updates), "from:", sorted({str((u.get("message") or {}).get("from", {}).get("username")) for u in updates}))
+    for u in updates:
         m = u.get("message") or {}
         user = m.get("from") or {}
         if (user.get("username") or "").lower() == USERNAME:
