@@ -63,11 +63,10 @@ details summary{cursor:pointer;color:var(--mut);margin:8px 0}
   <section class="card" id="editor">
     <h2 id="edTitle">Новий фільтр</h2>
     <div class="grid">
-      <label>Назва<input id="name" placeholder="Accord 7 покоління"></label>
+      <label>Назва<input id="name" placeholder="Accord 7 (2008–2012)"></label>
       <label>Марка<select id="marka_id"></select></label>
       <label>Модель<select id="model_id"></select></label>
-      <label>Покоління<select id="generation_id"></select></label>
-      <label>Рік від<input id="s_yers" type="number" inputmode="numeric"></label>
+            <label>Рік від<input id="s_yers" type="number" inputmode="numeric"></label>
       <label>Рік до<input id="po_yers" type="number" inputmode="numeric"></label>
       <label>Ціна від, $<input id="price_ot" type="number" inputmode="numeric"></label>
       <label>Ціна до, $<input id="price_do" type="number" inputmode="numeric"></label>
@@ -114,7 +113,7 @@ const $=id=>document.getElementById(id);
 const RIA='https://developers.ria.com';
 const MULTI=['body_id','type','gearbox','drive_id','color_id','state','brandOrigin'];
 const NUM=['s_yers','po_yers','price_ot','price_do','raceFrom','raceTo','engineVolumeFrom','engineVolumeTo','owner','powerFrom'];
-const ONE=['marka_id','model_id','generation_id','custom','damage','seller_type'];
+const ONE=['marka_id','model_id','custom','damage','seller_type'];
 let filters=[],sha=null,editing=-1;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const log=(t,c='')=>{$('log').textContent=t;$('log').className='mono '+c};
@@ -139,21 +138,17 @@ async function loadDicts(){
   for(const[id,p]of lists){try{opts(id,await ria(p))}catch(e){console.warn(id,e)}}
 }
 $('marka_id').onchange=async()=>{
-  opts('model_id',[],'Будь-яка');opts('generation_id',[],'Будь-яке');const m=$('marka_id').value;if(!m)return;
+  opts('model_id',[],'Будь-яка');const m=$('marka_id').value;if(!m)return;
   try{opts('model_id',await ria(`/auto/categories/1/marks/${m}/models`),'Будь-яка')}catch(e){log('Моделі: '+e.message,'bad')}
-};
-$('model_id').onchange=async()=>{
-  opts('generation_id',[],'Будь-яке');const m=$('marka_id').value,mo=$('model_id').value;if(!mo)return;
-  try{const g=await ria(`/auto/generations?category_id=1&marka_id=${m}&model_id=${mo}`);const arr=Array.isArray(g)?g:(g.generations||[]);opts('generation_id',arr.map(x=>({value:x.generationId??x.value??x.id,name:x.name})),'Будь-яке')}catch(e){console.warn('generations',e)}
 };
 function readForm(){
   const params={},labels=[];
-  for(const k of ONE){const v=$(k).value;if(v){params[k]=v;const t=$(k).selectedOptions[0]?.textContent;if(['marka_id','model_id','generation_id'].includes(k))labels.push(t)}}
+  for(const k of ONE){const v=$(k).value;if(v){params[k]=v;const t=$(k).selectedOptions[0]?.textContent;if(['marka_id','model_id'].includes(k))labels.push(t)}}
   for(const k of NUM){const v=$(k).value;if(v!=='')params[k]=v}
   for(const k of MULTI){const v=[...$(k).selectedOptions].map(o=>o.value);if(v.length){params[k]=v;labels.push(...[...$(k).selectedOptions].map(o=>o.textContent))}}
   for(const line of $('extra').value.split('\n')){const i=line.indexOf('=');if(i>0)params[line.slice(0,i).trim()]=line.slice(i+1).trim()}
   if(params.price_ot||params.price_do)params.currency=1;
-  ['marka_id','model_id','s_yers','po_yers','generation_id'].forEach(k=>{if(params[k]!=null){params[k+'[0]']=params[k];delete params[k]}});
+  ['marka_id','model_id','s_yers','po_yers'].forEach(k=>{if(params[k]!=null){params[k+'[0]']=params[k];delete params[k]}});
   return{name:$('name').value.trim()||labels.slice(0,3).join(' ')||'Фільтр',summary:labels.join(', '),params};
 }
 function fillForm(f){
