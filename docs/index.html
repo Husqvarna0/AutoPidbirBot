@@ -21,7 +21,9 @@ h2{font-size:18px;margin:0 0 12px}
 .mono,label small{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mut)}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
-select[multiple]{min-height:120px}
+.ms{position:relative}.ms summary{list-style:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ms summary::after{content:"▾";float:right;color:var(--mut)}
+.ms[open] div{position:absolute;z-index:5;left:0;right:0;top:48px;max-height:260px;overflow:auto;background:var(--panel2);border:1px solid var(--acc);border-radius:10px;padding:6px}
+.ms label{display:flex;gap:8px;align-items:center;flex-direction:row;color:var(--ink);padding:6px;border-radius:6px;cursor:pointer}.ms label:hover{background:#26304a}.ms input{width:auto;min-height:0}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -66,26 +68,26 @@ details summary{cursor:pointer;color:var(--mut);margin:8px 0}
       <label>Назва<input id="name" placeholder="Accord 7 (2008–2012)"></label>
       <label>Марка<select id="marka_id"></select></label>
       <label>Модель<select id="model_id"></select></label>
-            <label>Рік від<input id="s_yers" type="number" inputmode="numeric"></label>
-      <label>Рік до<input id="po_yers" type="number" inputmode="numeric"></label>
-      <label>Ціна від, $<input id="price_ot" type="number" inputmode="numeric"></label>
-      <label>Ціна до, $<input id="price_do" type="number" inputmode="numeric"></label>
-      <label>Пробіг від, тис. км<input id="raceFrom" type="number"></label>
-      <label>Пробіг до, тис. км<input id="raceTo" type="number"></label>
-      <label>Об'єм від, л<input id="engineVolumeFrom" type="number" step="0.1"></label>
-      <label>Об'єм до, л<input id="engineVolumeTo" type="number" step="0.1"></label>
-      <label>Кузов<select id="body_id" multiple></select></label>
-      <label>Паливо<select id="type" multiple></select></label>
-      <label>Коробка<select id="gearbox" multiple></select></label>
-      <label>Привід<select id="drive_id" multiple></select></label>
-      <label>Колір<select id="color_id" multiple></select></label>
-      <label>Регіон<select id="state" multiple></select></label>
-      <label>Країна виробник<select id="brandOrigin" multiple></select></label>
+            <label>Рік від<select id="s_yers"></select></label>
+      <label>Рік до<select id="po_yers"></select></label>
+      <label>Ціна від, $<select id="price_ot"></select></label>
+      <label>Ціна до, $<select id="price_do"></select></label>
+      <label>Пробіг від, тис. км<select id="raceFrom"></select></label>
+      <label>Пробіг до, тис. км<select id="raceTo"></select></label>
+      <label>Об'єм від, л<select id="engineVolumeFrom"></select></label>
+      <label>Об'єм до, л<select id="engineVolumeTo"></select></label>
+      <label>Кузов<details class="ms" id="body_id"><summary>Будь-який</summary><div></div></details></label>
+      <label>Паливо<details class="ms" id="type"><summary>Будь-який</summary><div></div></details></label>
+      <label>Коробка<details class="ms" id="gearbox"><summary>Будь-який</summary><div></div></details></label>
+      <label>Привід<details class="ms" id="drive_id"><summary>Будь-який</summary><div></div></details></label>
+      <label>Колір<details class="ms" id="color_id"><summary>Будь-який</summary><div></div></details></label>
+      <label>Регіон<details class="ms" id="state"><summary>Будь-який</summary><div></div></details></label>
+      <label>Країна виробник<details class="ms" id="brandOrigin"><summary>Будь-який</summary><div></div></details></label>
       <label>Розмитнення<select id="custom"><option value="">Будь-яке</option><option value="0">Розмитнені</option><option value="1">Нерозмитнені</option></select></label>
       <label>Після ДТП<select id="damage"><option value="">Будь-які</option><option value="0">Без ДТП</option><option value="1">Лише після ДТП</option></select></label>
       <label>Продавець<select id="seller_type"><option value="">Будь-хто</option><option value="1">Приватна особа</option><option value="2">Автодилер</option></select></label>
-      <label>Кількість власників до<input id="owner" type="number"></label>
-      <label>Потужність від, к.с.<input id="powerFrom" type="number"></label>
+      <label>Кількість власників до<select id="owner"></select></label>
+      <label>Потужність від, к.с.<select id="powerFrom"></select></label>
     </div>
     <details><summary>Додаткові параметри AUTO.RIA (наприклад салон)</summary>
       <label>Один на рядок, формат key=value<textarea id="extra" rows="3" style="font:14px 'JetBrains Mono',monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;width:100%"></textarea><small>Ці параметри передаються в пошук API як є.</small></label>
@@ -125,6 +127,18 @@ async function ria(path){
   const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
   keep(path,j);return j;
 }
+const range=(a,b,st,f=x=>x)=>{const r=[];for(let x=a;st>0?x<=b:x>=b;x+=st)r.push({value:String(+x.toFixed(1)),name:f(+x.toFixed(1))});return r};
+const NUMS={s_yers:range(2027,1980,-1),po_yers:range(2027,1980,-1),
+ price_ot:[...range(1000,10000,1000),...range(12000,30000,2000),...range(35000,100000,5000)].map(o=>({...o,name:'$'+(+o.value).toLocaleString('uk')})),
+ raceFrom:[...range(0,100,10),...range(120,400,20)].map(o=>({...o,name:o.value+' тис. км'})),
+ engineVolumeFrom:range(0.8,6,0.1).map(o=>({...o,name:o.value+' л'})),
+ owner:range(1,5,1),powerFrom:range(50,400,25).map(o=>({...o,name:o.value+' к.с.'}))};
+NUMS.price_do=NUMS.price_ot;NUMS.raceTo=NUMS.raceFrom;NUMS.engineVolumeTo=NUMS.engineVolumeFrom;
+const msSet=(id,list)=>{$(id).querySelector('div').innerHTML=list.map(o=>`<label><input type="checkbox" value="${esc(o.value??o.id)}"><span>${esc(o.name??o.title)}</span></label>`).join('')};
+const msVal=id=>[...$(id).querySelectorAll('input:checked')];
+const msSum=id=>{const v=msVal(id).map(i=>i.nextElementSibling.textContent);$(id).querySelector('summary').textContent=v.length?v.join(', '):'Будь-який'};
+document.addEventListener('change',e=>{const m=e.target.closest('.ms');if(m)msSum(m.id)});
+document.addEventListener('click',e=>{document.querySelectorAll('.ms[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 const opts=(sel,list,blank)=>{$(sel).innerHTML=(blank?`<option value="">${blank}</option>`:'')+list.map(o=>`<option value="${esc(o.value??o.id)}">${esc(o.name??o.title)}</option>`).join('')};
 const repo=()=>$('repo').value.trim();
 async function gh(path,opt={}){
@@ -135,7 +149,7 @@ const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(e
 async function loadDicts(){
   const lists=[['body_id','/auto/categories/1/bodystyles'],['type','/auto/type'],['gearbox','/auto/categories/1/gearboxes'],['drive_id','/auto/categories/1/driverTypes'],['color_id','/auto/colors'],['state','/auto/states'],['brandOrigin','/auto/countries']];
   opts('marka_id',await ria('/auto/categories/1/marks'),'Будь-яка');
-  for(const[id,p]of lists){try{opts(id,await ria(p))}catch(e){console.warn(id,e)}}
+  for(const[id,p]of lists){try{msSet(id,await ria(p))}catch(e){console.warn(id,e)}}
 }
 $('marka_id').onchange=async()=>{
   opts('model_id',[],'Будь-яка');const m=$('marka_id').value;if(!m)return;
@@ -145,7 +159,7 @@ function readForm(){
   const params={},labels=[];
   for(const k of ONE){const v=$(k).value;if(v){params[k]=v;const t=$(k).selectedOptions[0]?.textContent;if(['marka_id','model_id'].includes(k))labels.push(t)}}
   for(const k of NUM){const v=$(k).value;if(v!=='')params[k]=v}
-  for(const k of MULTI){const v=[...$(k).selectedOptions].map(o=>o.value);if(v.length){params[k]=v;labels.push(...[...$(k).selectedOptions].map(o=>o.textContent))}}
+  for(const k of MULTI){const c=msVal(k);if(c.length){params[k]=c.map(i=>i.value);labels.push(...c.map(i=>i.nextElementSibling.textContent))}}
   for(const line of $('extra').value.split('\n')){const i=line.indexOf('=');if(i>0)params[line.slice(0,i).trim()]=line.slice(i+1).trim()}
   if(params.price_ot||params.price_do)params.currency=1;
   ['marka_id','model_id','s_yers','po_yers'].forEach(k=>{if(params[k]!=null){params[k+'[0]']=params[k];delete params[k]}});
@@ -154,9 +168,9 @@ function readForm(){
 function fillForm(f){
   const p={...f.params};for(const k of Object.keys(p))if(k.endsWith('[0]')){p[k.slice(0,-3)]=p[k];delete p[k]}
   $('name').value=f.name;for(const k of NUM)$(k).value=p[k]??'';
-  for(const k of MULTI)[...$(k).options].forEach(o=>o.selected=(p[k]||[]).includes(o.value));
+  for(const k of MULTI){$(k).querySelectorAll('input').forEach(i=>i.checked=(p[k]||[]).includes(i.value));msSum(k)}
   for(const k of ['custom','damage','seller_type'])$(k).value=p[k]??'';
-  $('marka_id').value=p.marka_id||'';
+  $('marka_id').value=p.marka_id||'';$('marka_id').onchange().then(()=>{$('model_id').value=p.model_id||''});
   const known=new Set([...NUM,...MULTI,...ONE,'currency']);
   $('extra').value=Object.entries(p).filter(([k])=>!known.has(k)).map(([k,v])=>k+'='+v).join('\n');
 }
@@ -168,7 +182,7 @@ $('flist').onclick=e=>{
   if(d.d!=null){filters.splice(+d.d,1);render()}
   if(d.e!=null){editing=+d.e;fillForm(filters[editing]);$('edTitle').textContent='Редагування: '+filters[editing].name;$('addF').textContent='Оновити фільтр';$('editor').scrollIntoView({behavior:'smooth'})}
 };
-const reset=()=>{editing=-1;document.querySelectorAll('#editor input,#editor textarea').forEach(i=>i.value='');document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=s.multiple?-1:0});$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
+const reset=()=>{editing=-1;document.querySelectorAll('#editor input,#editor textarea').forEach(i=>i.value='');document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=0});document.querySelectorAll('.ms input').forEach(i=>i.checked=false);MULTI.forEach(msSum);$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
 $('clearF').onclick=reset;
 $('addF').onclick=()=>{const f=readForm();if(editing>=0)filters[editing]=f;else filters.push(f);render();reset();log('Не забудьте зберегти в репозиторій.')};
 $('botName').oninput=()=>{const n=$('botName').value.replace(/^@/,'').trim();$('botlink').href='https://t.me/'+n;try{localStorage.setItem('botName',n)}catch{}};
@@ -194,6 +208,7 @@ $('run').onclick=async()=>{
   try{await gh('/actions/workflows/digest.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});log('Запущено. Повідомлення прийдуть за 1–2 хвилини.','ok')}
   catch(e){log('Помилка запуску: '+e.message,'bad')}
 };
+for(const[k,l]of Object.entries(NUMS))opts(k,l,'—');
 render();
 }
 </script>
