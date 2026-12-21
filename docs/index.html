@@ -163,7 +163,7 @@ function readForm(){
   const params={},labels=[];
   for(const k of ONE){const v=$(k).value;if(v){params[k]=v;const t=$(k).selectedOptions[0]?.textContent;if(['marka_id','model_id'].includes(k))labels.push(t)}}
   for(const k of NUM){const v=$(k).value;if(v!=='')params[k]=v}
-  for(const k of MULTI){const c=msVal(k);if(c.length){params[k]=c.map(i=>i.value);labels.push(...c.map(i=>i.nextElementSibling.textContent))}}
+  for(const k of MULTI){const c=msVal(k);if(c.length){params[k]=c.map(i=>i.value).filter(Boolean);labels.push(...c.map(i=>i.nextElementSibling.textContent))}}
   for(const line of $('extra').value.split('\n')){const i=line.indexOf('=');if(i>0)params[line.slice(0,i).trim()]=line.slice(i+1).trim()}
   if(params.price_ot||params.price_do)params.currency=1;
   ['marka_id','model_id','s_yers','po_yers'].forEach(k=>{if(params[k]!=null){params[k+'[0]']=params[k];delete params[k]}});
