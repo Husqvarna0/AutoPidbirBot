@@ -106,7 +106,7 @@ details summary{cursor:pointer;color:var(--mut);margin:8px 0}
     <h2>Ліміт API</h2>
     <p class="mono" id="usageTxt">Підключіться, щоб побачити витрату.</p>
     <div class="bar"><i id="usageBar" style="width:0%"></i></div>
-    <p class="mono">1 пошук на фільтр + 1 запит на кожне нове оголошення. Довідники кешуються у браузері.</p>
+    <p class="mono">1 пошук на фільтр + 1 запит на кожне нове оголошення. Довідники беруться з репозиторію; лише список моделей нової марки коштує 1 запит (далі кешується).</p>
   </section>
 </aside>
 </div>
@@ -147,14 +147,17 @@ async function gh(path,opt={}){
   if(r.status===204)return{};const j=await r.json();if(!r.ok)throw new Error(j.message||r.status);return j;
 }
 const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+let CAT=null;
 async function loadDicts(){
+  try{CAT=await (await fetch('catalog.json',{cache:'no-cache'})).json()}catch{CAT={lists:{},models:{}}}
   const lists=[['body_id','/auto/categories/1/bodystyles'],['type','/auto/type'],['gearbox','/auto/categories/1/gearboxes'],['drive_id','/auto/categories/1/driverTypes'],['color_id','/auto/colors'],['state','/auto/states'],['brandOrigin','/auto/countries']];
-  opts('marka_id',await ria('/auto/categories/1/marks'),'Будь-яка');
-  for(const[id,p]of lists){try{msSet(id,await ria(p))}catch(e){console.warn(id,e)}}
+  const get=async(k,p)=>CAT.lists?.[k]?.length?CAT.lists[k]:($('riaKey').value.trim()?await ria(p):[]);
+  opts('marka_id',await get('marka_id','/auto/categories/1/marks'),'Будь-яка');
+  for(const[id,p]of lists){try{msSet(id,await get(id,p))}catch(e){console.warn(id,e)}}
 }
 $('marka_id').onchange=async()=>{
   opts('model_id',[],'Будь-яка');const m=$('marka_id').value;if(!m)return;
-  try{opts('model_id',await ria(`/auto/categories/1/marks/${m}/models`),'Будь-яка')}catch(e){log('Моделі: '+e.message,'bad')}
+  try{opts('model_id',CAT?.models?.[m]||await ria(`/auto/categories/1/marks/${m}/models`),'Будь-яка')}catch(e){log('Моделі: '+e.message,'bad')}
 };
 function readForm(){
   const params={},labels=[];
@@ -192,7 +195,7 @@ try{const n=localStorage.getItem('botName');if(n){$('botName').value=n;$('botlin
 $('connect').onclick=async()=>{
   log('Підключаюсь…');
   try{
-    if($('riaKey').value.trim())await loadDicts();
+    await loadDicts();
     if($('ghToken').value.trim()){
       try{const f=await gh('/contents/filters.json');sha=f.sha;filters=JSON.parse(unb64(f.content)).filters||[];render()}catch(e){if(!/Not Found/.test(e.message))throw e}
       try{const s=JSON.parse(unb64((await gh('/contents/state/state.json')).content));const u=(s.usage||{})[new Date().toISOString().slice(0,7)]||0;$('usageTxt').textContent=`Цього місяця: ${u} з 1000 запитів · останній запуск ${s.last_run||'—'}`;$('usageBar').style.width=Math.min(100,u/10)+'%'}catch{}
