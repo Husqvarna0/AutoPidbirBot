@@ -1,1 +1,34 @@
-{"filters": []}
+{
+ "filters": [
+  {
+   "name": "Toyota Camry Автомат",
+   "summary": "Toyota, Camry, Автомат, Чорний, Сірий, Червоний, Київська, Полтавська, Сумська, Харківська, Черкаська",
+   "params": {
+    "custom": "0",
+    "price_ot": "7000",
+    "price_do": "8000",
+    "engineVolumeTo": "3",
+    "gearbox": [
+     "2"
+    ],
+    "color_id": [
+     "2",
+     "8",
+     "13"
+    ],
+    "state": [
+     "10",
+     "20",
+     "8",
+     "7",
+     "24"
+    ],
+    "currency": 1,
+    "marka_id[0]": "79",
+    "model_id[0]": "698",
+    "s_yers[0]": "2021",
+    "po_yers[0]": "2006"
+   }
+  }
+ ]
+}
