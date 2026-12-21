@@ -9,6 +9,7 @@ USERNAME = os.environ.get("TELEGRAM_USERNAME", "Destabilise_0").lstrip("@").lowe
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILTERS = os.path.join(ROOT, "filters.json")
 STATE = os.path.join(ROOT, "state", "state.json")
+FIRST_RUN_CHECK = int(os.environ.get("FIRST_RUN_CHECK", "5"))
 DAYS = int(os.environ.get("DIGEST_DAYS", "3"))
 EMPTY = "Нажаль нових об'яв не з'явилося, але наступного разу вони точно будуть"
 calls = 0
@@ -138,7 +139,8 @@ def main():
     if not chat:
         sys.exit(f"@{USERNAME} has not pressed /start in the bot (or it was >24h ago and chat id unknown).")
     since = datetime.now(timezone.utc) - timedelta(days=DAYS)
-    lines, total = [], 0
+    lines, total, limited = [], 0, False
+    inited = set(state.get("inited", []))
     for f in filters:
         name = f.get("name") or "Фільтр"
         print("filter:", name)
@@ -148,15 +150,32 @@ def main():
             print("  search error:", e)
             lines.append(f"⚠️ {esc(name)}: помилка пошуку ({esc(e)[:120]})")
             continue
+        key = json.dumps(f.get("params", {}), sort_keys=True)
+        first = key not in inited
+        ids.sort(key=lambda x: int(x) if x.isdigit() else 0, reverse=True)  # newest first
+        if first:  # baseline: remember existing ads, check only the newest few
+            seen.update(ids[FIRST_RUN_CHECK:])
+            ids = ids[:FIRST_RUN_CHECK]
         fresh = []
         for i in ids:
-            info = ria("/auto/info", {"auto_id": i})
+            if limited:
+                break
+            try:
+                info = ria("/auto/info", {"auto_id": i})
+            except RuntimeError as e:
+                if "429" in str(e):
+                    limited = True
+                    print("  hourly limit hit; rest next run")
+                    break
+                raise
             seen.add(i)
             d = parse_date(info.get("addDate"))
             if f.get("leather") and not is_leather(info):
                 continue
             if d is None or d >= since:
                 fresh.append(info)
+        if not limited:
+            inited.add(key)
         if fresh:
             tg("sendMessage", chat_id=chat, text=f"🚗 <b>{esc(name)}</b> · нових: {len(fresh)}", parse_mode="HTML")
             for info in fresh:
@@ -165,6 +184,8 @@ def main():
             total += len(fresh)
         else:
             lines.append(f"{esc(name)}: нових немає")
+    if limited:
+        lines.append("⚠️ Досягнуто погодинний ліміт AUTO.RIA, решту перевірю наступного разу.")
     errors = [l for l in lines if l.startswith("⚠️")]
     if total == 0:
         tg("sendMessage", chat_id=chat, text=EMPTY + ("\n\n" + "\n".join(errors) if errors else ""), parse_mode="HTML")
@@ -173,7 +194,7 @@ def main():
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     usage = state.get("usage", {})
     usage[month] = usage.get(month, 0) + calls
-    state.update(seen=sorted(seen)[-5000:], usage=usage, last_run=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    state.update(inited=sorted(inited), seen=sorted(seen)[-5000:], usage=usage, last_run=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     with open(STATE, "w", encoding="utf-8") as fh:
         json.dump(state, fh, ensure_ascii=False, indent=1)
