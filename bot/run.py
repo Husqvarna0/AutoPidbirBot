@@ -1,0 +1,165 @@
+"""AUTO.RIA -> Telegram digest. Runs in GitHub Actions; secrets come from env."""
+import json, os, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+
+RIA = "https://developers.ria.com"
+KEY = os.environ["AUTORIA_API_KEY"]
+TG = f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}"
+USERNAME = os.environ.get("TELEGRAM_USERNAME", "Destabilise_0").lstrip("@").lower()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILTERS = os.path.join(ROOT, "filters.json")
+STATE = os.path.join(ROOT, "state", "state.json")
+DAYS = int(os.environ.get("DIGEST_DAYS", "3"))
+EMPTY = "Нажаль нових об'яв не з'явилося, але наступного разу вони точно будуть"
+calls = 0
+
+
+def http(url, data=None):
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "autoria-digest-bot"})
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")[:300]
+        raise RuntimeError(f"HTTP {e.code} for {url.split('?')[0]}: {body}") from None
+
+
+def ria(path, params):
+    global calls
+    calls += 1
+    q = [("api_key", KEY)]
+    for k, v in params.items():
+        for item in (v if isinstance(v, list) else [v]):
+            if item not in ("", None):
+                q.append((k, str(item)))
+    return http(f"{RIA}{path}?{urllib.parse.urlencode(q)}")
+
+
+def tg(method, **payload):
+    res = http(f"{TG}/{method}", json.dumps(payload).encode())
+    if not res.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {res}")
+    return res["result"]
+
+
+def load(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def find_chat(state):
+    """Chat id of the allowed user, learned from their /start (updates live 24h)."""
+    for u in tg("getUpdates", timeout=0):
+        m = u.get("message") or {}
+        user = m.get("from") or {}
+        if (user.get("username") or "").lower() == USERNAME:
+            state["chat_id"] = m["chat"]["id"]
+    return state.get("chat_id")
+
+
+def search_ids(params):
+    ids, page = [], 0
+    while True:
+        p = dict(params, category_id=params.get("category_id", 1), countpage=100, page=page)
+        res = ria("/auto/search", p).get("result", {}).get("search_result", {})
+        chunk = [str(i) for i in res.get("ids", [])]
+        ids += chunk
+        if len(chunk) < 100 or len(ids) >= int(res.get("count", 0)) or page >= 4:
+            return ids
+        page += 1
+
+
+def parse_date(s):
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=timezone(timedelta(hours=2)))
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
+def esc(s):
+    return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def card(info):
+    a = info.get("autoData", {})
+    title = info.get("title") or f"{info.get('markName','')} {info.get('modelName','')} {a.get('year','')}"
+    link = info.get("linkToView", "")
+    if link.startswith("/"):
+        link = "https://auto.ria.com/uk" + link
+    bits = [
+        f"💵 <b>${info.get('USD', '?'):,}</b>".replace(",", " ") if isinstance(info.get("USD"), int) else f"💵 {esc(info.get('USD','?'))} $",
+        f"📅 {esc(a.get('year'))}",
+        f"🛣 {esc(a.get('race'))}" if a.get("race") else "",
+        f"⛽ {esc(a.get('fuelName'))}" if a.get("fuelName") else "",
+        f"⚙️ {esc(a.get('gearboxName'))}" if a.get("gearboxName") else "",
+        f"📍 {esc(info.get('locationCityName'))}" if info.get("locationCityName") else "",
+    ]
+    text = f"<b>{esc(title)}</b>\n" + " · ".join(b for b in bits if b) + f"\n<a href=\"{esc(link)}\">Відкрити на AUTO.RIA</a>"
+    photo = (info.get("photoData") or {}).get("seoLinkF") or (info.get("photoData") or {}).get("seoLinkM")
+    return text, photo
+
+
+def send_card(chat, info):
+    text, photo = card(info)
+    if photo:
+        try:
+            return tg("sendPhoto", chat_id=chat, photo=photo, caption=text, parse_mode="HTML")
+        except RuntimeError as e:
+            print("photo failed, sending text:", e)
+    tg("sendMessage", chat_id=chat, text=text, parse_mode="HTML", disable_web_page_preview=False)
+
+
+def main():
+    filters = load(FILTERS, {"filters": []}).get("filters", [])
+    state = load(STATE, {})
+    seen = set(state.get("seen", []))
+    chat = find_chat(state)
+    if not chat:
+        sys.exit(f"@{USERNAME} has not pressed /start in the bot (or it was >24h ago and chat id unknown).")
+    since = datetime.now(timezone.utc) - timedelta(days=DAYS)
+    lines, total = [], 0
+    for f in filters:
+        name = f.get("name") or "Фільтр"
+        try:
+            ids = [i for i in search_ids(f.get("params", {})) if i not in seen]
+        except RuntimeError as e:
+            lines.append(f"⚠️ {esc(name)}: помилка пошуку ({esc(e)[:120]})")
+            continue
+        fresh = []
+        for i in ids:
+            info = ria("/auto/info", {"auto_id": i})
+            seen.add(i)
+            d = parse_date(info.get("addDate"))
+            if d is None or d >= since:
+                fresh.append(info)
+        if fresh:
+            tg("sendMessage", chat_id=chat, text=f"🚗 <b>{esc(name)}</b> · нових: {len(fresh)}", parse_mode="HTML")
+            for info in fresh:
+                send_card(chat, info)
+                time.sleep(0.5)
+            total += len(fresh)
+        else:
+            lines.append(f"{esc(name)}: нових немає")
+    if total == 0:
+        tg("sendMessage", chat_id=chat, text=EMPTY)
+    elif lines:
+        tg("sendMessage", chat_id=chat, text="\n".join(lines), parse_mode="HTML")
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    usage = state.get("usage", {})
+    usage[month] = usage.get(month, 0) + calls
+    state.update(seen=sorted(seen)[-5000:], usage=usage, last_run=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, ensure_ascii=False, indent=1)
+    print(f"Sent {total} ads, {calls} AUTO.RIA calls this run, {usage[month]} this month.")
+
+
+if __name__ == "__main__":
+    main()
