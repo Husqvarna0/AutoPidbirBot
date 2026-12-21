@@ -145,6 +145,7 @@ def main():
         try:
             ids = [i for i in search_ids(f.get("params", {})) if i not in seen]
         except RuntimeError as e:
+            print("  search error:", e)
             lines.append(f"⚠️ {esc(name)}: помилка пошуку ({esc(e)[:120]})")
             continue
         fresh = []
@@ -164,8 +165,9 @@ def main():
             total += len(fresh)
         else:
             lines.append(f"{esc(name)}: нових немає")
+    errors = [l for l in lines if l.startswith("⚠️")]
     if total == 0:
-        tg("sendMessage", chat_id=chat, text=EMPTY)
+        tg("sendMessage", chat_id=chat, text=EMPTY + ("\n\n" + "\n".join(errors) if errors else ""), parse_mode="HTML")
     elif lines:
         tg("sendMessage", chat_id=chat, text="\n".join(lines), parse_mode="HTML")
     month = datetime.now(timezone.utc).strftime("%Y-%m")
