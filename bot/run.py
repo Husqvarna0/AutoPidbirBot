@@ -31,9 +31,11 @@ def ria(path, params):
     calls += 1
     q = [("api_key", KEY)]
     for k, v in params.items():
-        for item in (v if isinstance(v, list) else [v]):
-            if item not in ("", None):
-                q.append((k, str(item)))
+        if isinstance(v, list):
+            v = [x for x in v if x not in ("", None)]
+            q += [(f"{k}[{i}]", str(x)) for i, x in enumerate(v)]
+        elif v not in ("", None):
+            q.append((k, str(v)))
     return http(f"{RIA}{path}?{urllib.parse.urlencode(q)}")
 
 
@@ -71,6 +73,7 @@ def search_ids(params):
         p = dict(params, category_id=params.get("category_id", 1), countpage=100, page=page)
         res = ria("/auto/search", p).get("result", {}).get("search_result", {})
         chunk = [str(i) for i in res.get("ids", [])]
+        print(f"  search page {page}: count={res.get('count')} ids={len(chunk)}")
         ids += chunk
         if len(chunk) < 100 or len(ids) >= int(res.get("count", 0)) or page >= 4:
             return ids
@@ -138,6 +141,7 @@ def main():
     lines, total = [], 0
     for f in filters:
         name = f.get("name") or "Фільтр"
+        print("filter:", name)
         try:
             ids = [i for i in search_ids(f.get("params", {})) if i not in seen]
         except RuntimeError as e:

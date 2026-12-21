@@ -34,8 +34,8 @@ button:disabled{opacity:.5;cursor:default}
 .chip{border-radius:999px;padding:0 14px;min-height:38px}
 .chip.on{background:#26304a;border-color:var(--acc)}
 .list{display:grid;gap:10px}
-.f{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.f p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.f{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.f .row button{flex:1;min-height:38px}.f p{margin:2px 0 0;font-size:13px;color:var(--mut)}
 .bar{height:8px;border-radius:9px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 #log{min-height:22px;font-size:14px}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
@@ -177,7 +177,7 @@ function fillForm(f){
   $('extra').value=Object.entries(p).filter(([k])=>!known.has(k)).map(([k,v])=>k+'='+v).join('\n');
 }
 function render(){
-  $('flist').innerHTML=filters.length?filters.map((f,i)=>`<div class="f"><div><b>${esc(f.name)}</b><p>${esc(f.summary||Object.keys(f.params).length+' параметрів')}</p></div><div class="row"><button data-e="${i}">Змінити</button><button data-d="${i}">✕</button></div></div>`).join(''):'<p class="mono">Ще немає фільтрів.</p>';
+  $('flist').innerHTML=filters.length?filters.map((f,i)=>`<div class="f"><div><b>${esc(f.name)}</b><p>${esc(f.summary||Object.keys(f.params).length+' параметрів')}</p></div><div class="row"><button data-e="${i}">Змінити</button><button data-d="${i}">Видалити</button></div></div>`).join(''):'<p class="mono">Ще немає фільтрів.</p>';
 }
 $('flist').onclick=e=>{
   const d=e.target.dataset;
