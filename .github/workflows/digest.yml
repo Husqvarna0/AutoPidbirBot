@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "0 8 */3 * *"   # 10:00 Kyiv (winter time), every 3 days
   workflow_dispatch:
+    inputs:
+      preview: { type: boolean, default: false, description: "Send one test card per filter" }
 permissions:
   contents: write
 concurrency: digest
@@ -17,9 +19,10 @@ jobs:
         env:
           AUTORIA_API_KEY: ${{ secrets.AUTORIA_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          PREVIEW: ${{ inputs.preview }}
           TELEGRAM_USERNAME: ${{ vars.TELEGRAM_USERNAME || 'Destabilise_0' }}
       - name: Save state
-        if: always()
+        if: always() && inputs.preview != true
         run: |
           git config user.name "digest-bot"; git config user.email "bot@users.noreply.github.com"
           mkdir -p state; git add state/ && git commit -m "state: digest run" && git pull --rebase && git push || echo "no changes"

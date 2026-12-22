@@ -131,6 +131,18 @@ def send_card(chat, info):
     tg("sendMessage", chat_id=chat, text=text, parse_mode="HTML", disable_web_page_preview=False)
 
 
+def preview():
+    """Send one card per filter (newest ad), ignoring date/leather; state untouched."""
+    state = load(STATE, {})
+    chat = state.get("chat_id") or find_chat(state)
+    for f in load(FILTERS, {"filters": []}).get("filters", []):
+        ids = sorted(search_ids(f.get("params", {})), key=lambda x: int(x) if x.isdigit() else 0, reverse=True)
+        tg("sendMessage", chat_id=chat, text=f"🧪 Тест · 🚗 <b>{esc(f.get('name'))}</b>", parse_mode="HTML")
+        if ids:
+            send_card(chat, ria("/auto/info", {"auto_id": ids[0]}))
+    print(f"Preview done, {calls} AUTO.RIA calls")
+
+
 def main():
     filters = load(FILTERS, {"filters": []}).get("filters", [])
     state = load(STATE, {})
@@ -202,4 +214,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    preview() if os.environ.get("PREVIEW") == "true" else main()
