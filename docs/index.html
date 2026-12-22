@@ -187,7 +187,7 @@ $('flist').onclick=e=>{
   if(d.d!=null){filters.splice(+d.d,1);render()}
   if(d.e!=null){editing=+d.e;fillForm(filters[editing]);$('edTitle').textContent='Редагування: '+filters[editing].name;$('addF').textContent='Оновити фільтр';$('editor').scrollIntoView({behavior:'smooth'})}
 };
-const reset=()=>{editing=-1;document.querySelectorAll('#editor input,#editor textarea').forEach(i=>i.value='');$('leather').checked=false;document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=0});document.querySelectorAll('.ms input').forEach(i=>i.checked=false);MULTI.forEach(msSum);$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
+const reset=()=>{editing=-1;document.querySelectorAll('#editor input:not([type=checkbox]),#editor textarea').forEach(i=>i.value='');$('leather').checked=false;document.querySelectorAll('#editor select').forEach(s=>{s.selectedIndex=0});document.querySelectorAll('.ms input').forEach(i=>i.checked=false);MULTI.forEach(msSum);$('edTitle').textContent='Новий фільтр';$('addF').textContent='Додати фільтр'};
 $('clearF').onclick=reset;
 $('addF').onclick=()=>{const f=readForm();if(editing>=0)filters[editing]=f;else filters.push(f);render();reset();if($('ghToken').value.trim())$('save').onclick();else log('Не забудьте зберегти в репозиторій.')};
 $('botName').oninput=()=>{const n=$('botName').value.replace(/^@/,'').trim();$('botlink').href='https://t.me/'+n;try{localStorage.setItem('botName',n)}catch{}};
