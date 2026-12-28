@@ -94,7 +94,7 @@ LEATHER = ("шкір", "кожа", "кожан", "leather")
 
 
 def is_leather(info):
-    text = json.dumps(info, ensure_ascii=False).lower()
+    text = json.dumps({k: v for k, v in info.items() if k != "_leather"}, ensure_ascii=False).lower()
     return any(w in text for w in LEATHER)
 
 
@@ -116,7 +116,9 @@ def card(info):
         f"⚙️ {esc(a.get('gearboxName'))}" if a.get("gearboxName") else "",
         f"📍 {esc(info.get('locationCityName'))}" if info.get("locationCityName") else "",
     ]
-    text = f"<b>{esc(title)}</b>\n" + " · ".join(b for b in bits if b) + f"\n<a href=\"{esc(link)}\">Відкрити на AUTO.RIA</a>"
+    text = f"<b>{esc(title)}</b>\n" + " · ".join(b for b in bits if b)
+    if info.get("_leather"):
+        text += "\n🟤 Шкіряний салон згадано в оголошенні" + f"\n<a href=\"{esc(link)}\">Відкрити на AUTO.RIA</a>"
     photo = (info.get("photoData") or {}).get("seoLinkF") or (info.get("photoData") or {}).get("seoLinkM")
     return text, photo
 
@@ -182,10 +184,8 @@ def main():
                 raise
             seen.add(i)
             d = parse_date(info.get("addDate"))
-            leather_ok = not f.get("leather") or is_leather(info)
-            print(f"  ad {i}: added {info.get('addDate')} leather={'ok' if leather_ok else 'no'}")
-            if not leather_ok:
-                continue
+            info["_leather"] = bool(f.get("leather")) and is_leather(info)
+            print(f"  ad {i}: added {info.get('addDate')} leather_mentioned={info['_leather']}")
             if d is None or d >= since:
                 fresh.append(info)
         if not limited:
