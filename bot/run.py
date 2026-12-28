@@ -221,6 +221,8 @@ def inspect(ids):
         a = info.get("autoData", {})
         print(f"INSPECT {i}: {info.get('title')} {a.get('year')} ${info.get('USD')} added={info.get('addDate')} "
               f"leather={is_leather(info)} city={info.get('locationCityName')} link={info.get('linkToView')}")
+        print("  keys:", sorted(info), "autoData:", sorted(a))
+        print("  desc:", str(a.get("description", ""))[:300].replace("\n", " "))
 
 
 if __name__ == "__main__":
