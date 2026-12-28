@@ -182,7 +182,9 @@ def main():
                 raise
             seen.add(i)
             d = parse_date(info.get("addDate"))
-            if f.get("leather") and not is_leather(info):
+            leather_ok = not f.get("leather") or is_leather(info)
+            print(f"  ad {i}: added {info.get('addDate')} leather={'ok' if leather_ok else 'no'}")
+            if not leather_ok:
                 continue
             if d is None or d >= since:
                 fresh.append(info)
@@ -213,5 +215,15 @@ def main():
     print(f"Sent {total} ads, {calls} AUTO.RIA calls this run, {usage[month]} this month.")
 
 
+def inspect(ids):
+    for i in ids.split(","):
+        info = ria("/auto/info", {"auto_id": i.strip()})
+        a = info.get("autoData", {})
+        print(f"INSPECT {i}: {info.get('title')} {a.get('year')} ${info.get('USD')} added={info.get('addDate')} "
+              f"leather={is_leather(info)} city={info.get('locationCityName')} link={info.get('linkToView')}")
+
+
 if __name__ == "__main__":
+    if os.environ.get("INSPECT_IDS"):
+        inspect(os.environ["INSPECT_IDS"]); sys.exit()
     preview() if os.environ.get("PREVIEW") == "true" else main()
